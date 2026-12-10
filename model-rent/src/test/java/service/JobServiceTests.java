@@ -38,4 +38,17 @@ public class JobServiceTests {
             jobService.submitJob(client, "rodopi-large-1", 10_000);
         });
     }
+
+    //Test 4 from homework
+    @Test
+    void testStudentMonthlyQuotaExceeded(){
+        Client client = new Client("Tsvetan", Role.STUDENT);
+        client.addUsedTokens(150_000);
+
+        ModelRentException e = Assertions.assertThrows(ModelRentException.class, () -> {
+            jobService.submitJob(client, "maritsa-small-1", 60_000);
+        });
+
+        Assertions.assertEquals("Monthly quota exceeded", e.getMessage());
+    }
 }
