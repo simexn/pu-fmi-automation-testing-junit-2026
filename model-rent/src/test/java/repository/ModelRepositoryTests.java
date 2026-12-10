@@ -32,6 +32,18 @@ public class ModelRepositoryTests {
         AiModel maritsaSmallTwo = modelRepository.findFreeBySize(SMALL);
         Assertions.assertEquals("maritsa-small-2", maritsaSmallTwo.getName());
     }
+
+    //Test 3 from homework
+    @Test
+    public void testThatNoFreeSmallModelIsReturned(){
+        AiModel maritsaSmallOne = modelRepository.findByName("maritsa-small-1");
+        AiModel maritsaSmallTwo = modelRepository.findByName("maritsa-small-2");
+        maritsaSmallOne.setBusy(true);
+        maritsaSmallTwo.setBusy(true);
+
+        AiModel model = modelRepository.findFreeBySize(SMALL);
+        Assertions.assertNull(model);
+    }
 }
 
 

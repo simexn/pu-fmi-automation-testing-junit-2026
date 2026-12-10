@@ -80,6 +80,7 @@ public class PriceCalculatorTests {
         });
     }
 
+    //Test 1 from homework
     @Test
     public void testNullRole(){
         ModelRentException e = Assertions.assertThrows(ModelRentException.class, () -> {
