@@ -51,4 +51,19 @@ public class JobServiceTests {
 
         Assertions.assertEquals("Monthly quota exceeded", e.getMessage());
     }
+
+    //Test 5 from homework
+    @Test
+    void testModelIsBusy(){
+        Client client = new Client("Tsvetan", Role.STUDENT);
+        Job firstJob = jobService.submitJob(client, "maritsa-small-1", 10_000);
+        Job secondJob = jobService.submitJob(client, "maritsa-small-1", 10_000);
+        jobService.startJob(firstJob.getId());
+
+        ModelRentException e = Assertions.assertThrows(ModelRentException.class, () -> {
+            jobService.startJob(secondJob.getId());
+        });
+
+        Assertions.assertEquals("Model is busy", e.getMessage());
+    }
 }
