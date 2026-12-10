@@ -9,7 +9,7 @@ import static pu.fmi.modelrent.model.enums.ModelSize.LARGE;
 import static pu.fmi.modelrent.model.enums.ModelSize.SMALL;
 
 public class ModelRepositoryTests {
-    private ModelRepository modelRepository = new ModelRepository();
+    private final ModelRepository modelRepository = new ModelRepository();
 
     @Test
     public void testFoundByNameSuccess(){
