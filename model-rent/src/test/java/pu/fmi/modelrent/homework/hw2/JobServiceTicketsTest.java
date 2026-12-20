@@ -1,6 +1,7 @@
 package pu.fmi.modelrent.homework.hw2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.doThrow;
@@ -120,7 +121,33 @@ class JobServiceTicketsTest {
       verify(notificationService).send(maria, "Job #1 completed");
     }
 
-  // Тикет #103
+  // Тикет #103: НЕОСНОВАТЕЛНО - задачата на Георги е приключена и той е таксуван, въпреки че имейлът не е изпратен.
+    @Test
+    void testCompleteJobWhenEmailFails() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client georgi = new Client("Георги", Role.PARTNER);
+      Job job = jobService.submitJob(georgi, "maritsa-small-1", 10_000);
+      jobService.startJob(job.getId());
+
+      doThrow(new RuntimeException("Email server is down"))
+              .when(notificationService).send(georgi, "Job #1 completed");
+
+      assertThatNoException().isThrownBy(() -> jobService.completeJob(job.getId()));
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
+      assertThat(job.getModel().isBusy()).isFalse();
+      assertThat(georgi.getUsedTokensThisMonth()).isEqualTo(10_000);
+      assertThat(job.getPrice()).isEqualByComparingTo("1.00");
+      verify(billingService).charge(georgi, job.getPrice());
+      verify(notificationService).send(georgi, "Job #1 completed");
+    }
 
   // Тикет #104
 
