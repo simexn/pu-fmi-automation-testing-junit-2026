@@ -96,7 +96,29 @@ class JobServiceTicketsTest {
       verifyNoInteractions(notificationService);
     }
 
-  // Тикет #102
+  // Тикет #102: НЕОСНОВАТЕЛНО - задачата струва 0.00 и няма опит за плащане.
+    @Test
+    void testFreeJobIsNotCharged() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client maria = new Client("Мария", Role.PHD);
+      Job job = jobService.submitJob(maria, "maritsa-small-1", 1);
+      jobService.startJob(job.getId());
+
+      assertThat(job.getPrice()).isEqualByComparingTo("0.00");
+
+      jobService.completeJob(job.getId());
+
+      verifyNoInteractions(billingService);
+      assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
+      verify(notificationService).send(maria, "Job #1 completed");
+    }
 
   // Тикет #103
 
