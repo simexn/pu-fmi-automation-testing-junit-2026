@@ -3,6 +3,8 @@ package pu.fmi.modelrent.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import pu.fmi.modelrent.exception.ModelRentException;
 import pu.fmi.modelrent.model.AiModel;
 import pu.fmi.modelrent.model.enums.ModelSize;
