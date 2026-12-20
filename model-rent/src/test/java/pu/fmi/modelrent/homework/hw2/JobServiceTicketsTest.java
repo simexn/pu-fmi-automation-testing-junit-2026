@@ -1,10 +1,10 @@
 package pu.fmi.modelrent.homework.hw2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
-import org.junit.jupiter.api.RepeatedTest;
-import org.junit.jupiter.api.parallel.Execution;
-import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.Test;
 import pu.fmi.modelrent.external.BillingService;
 import pu.fmi.modelrent.external.NotificationService;
 import pu.fmi.modelrent.model.Client;
@@ -28,26 +28,34 @@ class JobServiceTicketsTest {
   // 1а. Пуснете теста completeJobTest. Той се изпълнява 50 пъти, всички опити едновременно.
   //     Обяснете защо е бавен и защо понякога пада:
   //     напишете отговора като коментар над вашия тест от 1б.
-  @RepeatedTest(value = 50, name = "Опит {currentRepetition} от {totalRepetitions}")
-  @Execution(ExecutionMode.CONCURRENT)
-  void completeJobTest() {
-    JobService jobService =
-            new JobService(
-                    new ModelRepository(),
-                    new PriceCalculator(),
-                    new NotificationService(),
-                    new BillingService());
-    Client ana = new Client("Ана", Role.STUDENT);
-    Job job = jobService.submitJob(ana, "maritsa-small-1", 10_000);
-    jobService.startJob(job.getId());
-
-    jobService.completeJob(job.getId());
-
-    assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
-  }
 
   // 1б. Вашият тест: бърз и винаги с един и същ резултат.
-  //     Когато е готов, изтрийте completeJobTest.
+  /* при моя опит 2/50 теста паднаха след около 1,5 секунди
+     това се случи защото charge метода на BillingService изчаква 1,5 секунди и е заложено да има 10% шанс да откаже плащанетоо
+     при успешно плащане NotificationService изчаква още 2 секунди, затова успешен опит отнема около 3,5 секунди
+   */
+    @Test
+    void completeJobTest() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client ana = new Client("Ана", Role.STUDENT);
+      Job job = jobService.submitJob(ana, "maritsa-small-1", 10_000);
+      jobService.startJob(job.getId());
+
+      jobService.completeJob(job.getId());
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
+      assertThat(job.getModel().isBusy()).isFalse();
+      assertThat(ana.getUsedTokensThisMonth()).isEqualTo(10_000);
+      verify(billingService).charge(ana, job.getPrice());
+      verify(notificationService).send(ana, "Job #1 completed");
+    }
 
   // ==================== Част 2. Пощенската кутия: основателно или не? ====================
 
