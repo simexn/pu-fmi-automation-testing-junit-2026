@@ -1,12 +1,20 @@
 package pu.fmi.modelrent.homework.hw2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import org.junit.jupiter.api.Test;
+import pu.fmi.modelrent.exception.ModelRentException;
 import pu.fmi.modelrent.external.BillingService;
 import pu.fmi.modelrent.external.NotificationService;
+import pu.fmi.modelrent.external.PaymentDeclinedException;
 import pu.fmi.modelrent.model.Client;
 import pu.fmi.modelrent.model.Job;
 import pu.fmi.modelrent.model.enums.JobStatus;
@@ -59,7 +67,34 @@ class JobServiceTicketsTest {
 
   // ==================== Част 2. Пощенската кутия: основателно или не? ====================
 
-  // Тикет #101
+  // Тикет #101: ОСНОВАТЕЛНО - задачата остава RUNNING и модела BUSY, токени не са добавени и имейл не е изпратен
+    @Test
+    void testPaymentDeclined() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client ana = spy(new Client("Ана", Role.STUDENT));
+      Job job = jobService.submitJob(ana, "maritsa-small-1", 10_000);
+      jobService.startJob(job.getId());
+
+      doThrow(new PaymentDeclinedException("Card declined"))
+              .when(billingService).charge(ana, job.getPrice());
+
+      assertThatThrownBy(() -> jobService.completeJob(job.getId()))
+              .isInstanceOf(ModelRentException.class)
+              .hasMessage("Payment declined");
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.RUNNING);
+      assertThat(job.getModel().isBusy()).isTrue();
+      assertThat(ana.getUsedTokensThisMonth()).isZero();
+      verify(ana, never()).addUsedTokens(anyLong());
+      verifyNoInteractions(notificationService);
+    }
 
   // Тикет #102
 
