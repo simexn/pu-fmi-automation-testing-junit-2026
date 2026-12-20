@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -149,7 +150,45 @@ class JobServiceTicketsTest {
       verify(notificationService).send(georgi, "Job #1 completed");
     }
 
-  // Тикет #104
+  // Тикет #104: НЕОСНОВАТЕЛНО - само второто плащане е успешно и токените на Ана са отчетени веднъж.
+    @Test
+    void testCompleteJobAfterPaymentDeclined() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client ana = spy(new Client("Ана", Role.STUDENT));
+      Job job = jobService.submitJob(ana, "maritsa-small-1", 10_000);
+      jobService.startJob(job.getId());
+
+      doThrow(new PaymentDeclinedException("Card declined"))
+              .doNothing()
+              .when(billingService).charge(ana, job.getPrice());
+
+      assertThatThrownBy(() -> jobService.completeJob(job.getId()))
+              .isInstanceOf(ModelRentException.class)
+              .hasMessage("Payment declined");
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.RUNNING);
+      assertThat(job.getModel().isBusy()).isTrue();
+      assertThat(ana.getUsedTokensThisMonth()).isZero();
+      verify(billingService).charge(ana, job.getPrice());
+      verify(ana, never()).addUsedTokens(anyLong());
+      verifyNoInteractions(notificationService);
+
+      jobService.completeJob(job.getId());
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
+      assertThat(job.getModel().isBusy()).isFalse();
+      assertThat(ana.getUsedTokensThisMonth()).isEqualTo(10_000);
+      verify(billingService, times(2)).charge(ana, job.getPrice());
+      verify(ana).addUsedTokens(10_000);
+      verify(notificationService).send(ana, "Job #1 completed");
+    }
 
   // Тикет #105
 }
