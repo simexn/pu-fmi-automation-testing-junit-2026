@@ -190,5 +190,29 @@ class JobServiceTicketsTest {
       verify(notificationService).send(ana, "Job #1 completed");
     }
 
-  // Тикет #105
+  // Тикет #105: ОСНОВАТЕЛНО - задачата е безплатна, но изразходва един токен от квотата на Мария.
+    @Test
+    void testFreeJobUsesOneToken() {
+      NotificationService notificationService = mock(NotificationService.class);
+      BillingService billingService = mock(BillingService.class);
+      JobService jobService =
+              new JobService(
+                      new ModelRepository(),
+                      new PriceCalculator(),
+                      notificationService,
+                      billingService);
+      Client maria = new Client("Мария", Role.PHD);
+      Job job = jobService.submitJob(maria, "maritsa-small-1", 1);
+      jobService.startJob(job.getId());
+
+      assertThat(job.getPrice()).isEqualByComparingTo("0.00");
+
+      assertThat(maria.getUsedTokensThisMonth()).isZero();
+
+      jobService.completeJob(job.getId());
+
+      assertThat(job.getStatus()).isEqualTo(JobStatus.COMPLETED);
+      assertThat(maria.getUsedTokensThisMonth()).isEqualTo(1);
+      verifyNoInteractions(billingService);
+    }
 }
